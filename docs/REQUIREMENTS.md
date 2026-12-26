@@ -37,20 +37,20 @@ The ideas are not new in the world. The contribution here is combining them for 
 
 ## 2. Accounts, PIN and devices
 
-- **What:** Sign-in with a phone number and a 5-digit PIN. The first device is trusted. A new one is not for 24 hours.
+- **What:** Sign-in with a phone number and a 5-digit PIN. The first device is trusted. A new one is not for 72 hours, unless it is approved on a trusted device or signs in with a passkey.
 - **Why:** Scammers mostly get the PIN itself, so a PIN from an unknown device needs more care.
-- **How:** scrypt with a secret outside the database, a 15-minute lock after 5 wrong tries, and hashed session tokens. On a new device every Send Money is held, and payments that cannot be undone are limited to Tk 1,000 a day.
-- **Where:** [`src/core/auth.ts`](../src/core/auth.ts)
+- **How:** scrypt with a secret outside the database, a lock after 5 wrong tries, and hashed session tokens. Guesses from unknown devices are counted apart, so they do not lock the owner out. With a passkey on the account, a new device needs it as well as the PIN. On a new device every Send Money is held for 24 hours, and payments that cannot be undone are limited to Tk 1,000 a day.
+- **Where:** [`src/core/auth.ts`](../src/core/auth.ts), [`src/core/passkeys.ts`](../src/core/passkeys.ts)
 - **What is different:** A stolen PIN alone is not enough to empty the wallet at once.
-- **How it can fail:** A thief who has the unlocked phone and the PIN is on a trusted device. Panic Lock is the answer there.
+- **How it can fail:** A thief who has the unlocked phone and the PIN is on a trusted device. Panic Lock is the answer there. A new device that the owner ignores for 72 hours becomes trusted. Losing every device and passkey has no recovery here.
 
 ## 3. Send Money with Safe Send
 
 - **What:** A check before sending, then either instant arrival or a hold that the sender can cancel.
 - **Why:** Scams depend on hurry. A pause lets the feeling pass or a relative call back.
-- **How:** Seven plain rules add points: new device, new recipient, unusually large amount, most of the balance, recipient account under a week old, many first-time senders, and several reports. 50 points means 30 minutes, 90 means 120. Amounts are added up over 24 hours, so splitting does not help. Under Tk 500 stays instant unless a serious sign is present.
+- **How:** Eight plain rules add points: new device, new recipient, far more than ever sent to them, unusually large amount, most of the balance, recipient account under a week old, many first-time senders, and several reports. 50 points means 30 minutes, 90 means 120. Amounts to all unknown people are added up over 24 hours, and a person counts as known only a day after the first payment. Totals under Tk 500 stay instant unless the device is new or several people reported the account.
 - **Where:** [`src/core/risk.ts`](../src/core/risk.ts), [`src/core/transfers.ts`](../src/core/transfers.ts)
-- **What is different:** An in-app way to undo a transfer to a registered number was not found for bKash or Nagad. MyCash also shows the reason for each hold.
+- **What is different:** An in-app way to undo a transfer to a registered number was not found for bKash or Nagad. ThamoPay also shows the reason for each hold.
 - **How it can fail:** A victim who still believes the story will simply wait. A buyer could show a held transfer to a seller and then cancel, so the recipient's screen says clearly that the money is not theirs yet.
 
 ## 4. Trusted Person
@@ -66,16 +66,16 @@ The ideas are not new in the world. The contribution here is combining them for 
 
 - **What:** Report a completed transfer within 24 hours as a wrong number or a scam.
 - **Why:** With today's wallets this means calling support. Meanwhile the money can be spent.
-- **How:** The disputed amount is frozen, or what is left of it. The recipient gives it back or objects, and an admin decides objections. Two open reports at most, and three dismissed ones in 90 days block new reports.
+- **How:** The disputed amount is frozen, or what is left of it. The recipient gives it back or objects, and an admin decides objections. Money the recipient moved to savings, to a waiting transfer, or receives later counts too. Giving back needs the full amount. Reports against two people at most can be open, and three dismissed ones in 90 days block new reports.
 - **Where:** [`src/core/disputes.ts`](../src/core/disputes.ts)
 - **What is different:** The rest of the recipient's wallet keeps working, so a false report cannot shut anyone down.
-- **How it can fail:** Money that is already spent cannot be frozen. A report stays open until an admin decides, because there is no deadline yet.
+- **How it can fail:** Money that already reached someone else cannot be frozen. A report stays open until an admin decides, because there is no deadline yet.
 
 ## 6. Panic Lock
 
 - **What:** One tap stops all outgoing money and returns every transfer that is still waiting.
 - **Why:** In an emergency nobody should have to find a helpline number.
-- **How:** Locking needs no PIN. Unlocking needs the PIN and 12 hours, or the PIN and the trusted person.
+- **How:** Locking needs no PIN. Unlocking needs the PIN and 12 hours, or the PIN and a trusted person who was active a day before the lock.
 - **Where:** [`src/core/panic.ts`](../src/core/panic.ts)
 - **What is different:** It also pulls back money that is on its way, not only future payments.
 - **How it can fail:** Someone holding an unlocked phone could lock the account as a nuisance. No money is lost.
@@ -89,11 +89,29 @@ The ideas are not new in the world. The contribution here is combining them for 
 - **What is different:** Not much, on purpose. These are instant and final, which is why the limits on them are stricter.
 - **How it can fail:** Billers are simulated. An agent and a customer can still disagree about the cash itself.
 
+## 8. Delivery Pay
+
+- **What:** The buyer pays, the wallet keeps the money, and the shop gets it after the parcel arrives.
+- **Why:** Fake Facebook shops [ask for an advance and then disappear](https://bdnews24.com/business/opbovht6lk). Honest small shops lose too, when nobody trusts them.
+- **How:** Reserved, shipped, received. No shipping in 3 days returns the money. Silence after shipping pays the shop after 7 days. A reported problem stops the payment until an admin decides.
+- **Where:** [`src/core/delivery.ts`](../src/core/delivery.ts)
+- **What is different:** Buyer protection of this kind was not found for bKash, Nagad or Rocket.
+- **How it can fail:** The app cannot see inside a parcel. The admin has only the tracking number and what both sides say.
+
+## 9. Locked savings
+
+- **What:** A second balance that takes 24 hours to leave.
+- **Why:** A caller who creates panic, or a thief with the PIN, works in minutes.
+- **How:** Taking money out needs a trusted device and the PIN, sends an alert, and can be cancelled. Panic Lock cancels it too.
+- **Where:** [`src/core/savings.ts`](../src/core/savings.ts)
+- **What is different:** bKash offers savings products through partners. A plain balance with a delayed exit was not found.
+- **How it can fail:** It pays no interest, and a real emergency also has to wait a day.
+
 ## What this does not solve
 
 - **Licence:** Real money would need approval from Bangladesh Bank, identity checks and reporting duties. None of that is here.
 - **Identity:** Phone numbers are not verified, since no SMS is sent.
 - **Notifications:** A trusted person sees a request only when the app is open.
 - **Tuning:** The rules and limits have not been tested on real fraud or with real users.
-- **Abuse limits:** Sign-in and number lookups have no limit per network address. PIN guessing can lock someone out for 15 minutes.
+- **Abuse limits:** Sign-in limits per network address work only behind a proxy that reports the address. Someone can still block sign-in from new devices for a number by guessing wrong.
 - **Language:** The app is in English only. A Bangla version matters for the people it is meant to protect.

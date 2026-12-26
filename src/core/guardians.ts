@@ -1,5 +1,5 @@
-import { verifyPin } from './auth.ts';
-import { audit, inTx, lockUsers, type Deps, type Pool, type Tx, type User } from './db.ts';
+import { verifyPin, type Actor } from './auth.ts';
+import { alert, audit, inTx, lockUsers, type Deps, type Pool, type Tx, type User } from './db.ts';
 import { AppError } from './errors.ts';
 
 export type Guardian = {
@@ -7,6 +7,7 @@ export type Guardian = {
   guardian_id: string;
   threshold_minor: number;
   state: 'invited' | 'active';
+  accepted_at: Date | null;
   remove_at: Date | null;
 };
 
@@ -24,8 +25,10 @@ export async function activeGuardian(tx: Tx | Pool, deps: Deps, wardId: string):
 }
 
 export async function inviteGuardian(
-  deps: Deps, wardId: string, input: { phone: string; threshold: number; pin: string },
+  deps: Deps, ward: Actor, input: { phone: string; threshold: number; pin: string },
 ): Promise<void> {
+  const wardId = ward.user.id;
+  if (!ward.deviceTrusted) throw new AppError('trusted_device');
   await verifyPin(deps, wardId, input.pin);
   const { rows } = await deps.db.query<User>("SELECT * FROM users WHERE phone = $1 AND role = 'user'", [input.phone]);
   const guardian = rows[0];
@@ -34,21 +37,25 @@ export async function inviteGuardian(
   await inTx(deps, async (tx) => {
     const users = await lockUsers(tx, [wardId, guardian.id]);
     if (users.get(wardId)!.role !== 'user') throw new AppError('forbidden');
+    if (users.get(wardId)!.panic_locked_at) throw new AppError('locked_guardian');
     if (await currentGuardian(tx, deps, wardId)) throw new AppError('guardian_exists');
     await tx.query('DELETE FROM guardians WHERE ward_id = $1', [wardId]);
     await tx.query(
       "INSERT INTO guardians (ward_id, guardian_id, threshold_minor, state, created_at) VALUES ($1, $2, $3, 'invited', $4)",
       [wardId, guardian.id, input.threshold, deps.now()],
     );
+    await alert(tx, deps, guardian.id, `${ward.user.name} asked you to be their trusted person.`, '/safety');
     await audit(tx, deps, wardId, 'guardian.invited', guardian.id);
   });
 }
 
 export async function acceptGuardian(deps: Deps, guardianId: string, wardId: string): Promise<void> {
   await inTx(deps, async (tx) => {
-    await lockUsers(tx, [wardId, guardianId]);
+    const users = await lockUsers(tx, [wardId, guardianId]);
+    if (users.get(wardId)!.panic_locked_at) throw new AppError('locked_guardian');
     const { rowCount } = await tx.query(
-      "UPDATE guardians SET state = 'active' WHERE ward_id = $1 AND guardian_id = $2 AND state = 'invited'", [wardId, guardianId],
+      "UPDATE guardians SET state = 'active', accepted_at = $3 WHERE ward_id = $1 AND guardian_id = $2 AND state = 'invited'",
+      [wardId, guardianId, deps.now()],
     );
     if (!rowCount) throw new AppError('not_found');
     await audit(tx, deps, guardianId, 'guardian.accepted', wardId);
@@ -59,9 +66,12 @@ export async function acceptGuardian(deps: Deps, guardianId: string, wardId: str
  * The ward has to wait before an active guardian is gone. Otherwise a scammer on the phone
  * would simply say "remove your trusted person first". The guardian can step down at once.
  */
-export async function removeGuardian(deps: Deps, actorId: string, wardId: string): Promise<void> {
+export async function removeGuardian(deps: Deps, actor: Actor, wardId: string): Promise<void> {
+  const actorId = actor.user.id;
+  if (actorId === wardId && !actor.deviceTrusted) throw new AppError('trusted_device');
   await inTx(deps, async (tx) => {
-    await lockUsers(tx, [wardId, actorId]);
+    const ward = (await lockUsers(tx, [wardId, actorId])).get(wardId)!;
+    if (actorId === wardId && ward.panic_locked_at) throw new AppError('locked_guardian');
     const guardian = await currentGuardian(tx, deps, wardId);
     if (!guardian || (actorId !== wardId && actorId !== guardian.guardian_id)) throw new AppError('not_found');
     if (actorId === guardian.guardian_id || guardian.state === 'invited') {

@@ -1,27 +1,18 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getActor, type Actor } from '../core/auth.ts';
-import { createDeps, type Deps } from '../core/db.ts';
+import { rateLimit } from '../core/db.ts';
 import { finishUnlock } from '../core/panic.ts';
 import { settleDue } from '../core/transfers.ts';
+import { getDeps } from './deps.ts';
 
-const store = globalThis as typeof globalThis & { mycashDeps?: Deps };
-
-export function getDeps(): Deps {
-  if (store.mycashDeps) return store.mycashDeps;
-  const { DATABASE_URL, PIN_PEPPER, HOLD_MINUTES } = process.env;
-  if (!DATABASE_URL || !PIN_PEPPER) throw new Error('DATABASE_URL and PIN_PEPPER must be set. See .env.example.');
-  const holdMinutes = HOLD_MINUTES ? Number(HOLD_MINUTES) : undefined;
-  if (holdMinutes !== undefined && !(Number.isInteger(holdMinutes) && holdMinutes > 0)) throw new Error('HOLD_MINUTES must be a whole number above 0');
-  store.mycashDeps = createDeps(DATABASE_URL, PIN_PEPPER, holdMinutes ? { holdMinutes, longHoldMinutes: holdMinutes * 4 } : {});
-  return store.mycashDeps;
-}
+export { getDeps, getSite } from './deps.ts';
 
 export const isDemo = () => process.env.DEMO_MODE === '1';
-export const SESSION_COOKIE = 'mycash_session';
-export const DEVICE_COOKIE = 'mycash_device';
+export const SESSION_COOKIE = 'thamopay_session';
+export const DEVICE_COOKIE = 'thamopay_device';
 
 export const cookieOptions = {
   httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/',
@@ -32,8 +23,14 @@ export const currentActor = cache(async (): Promise<Actor | null> => {
   return token ? getActor(getDeps(), token) : null;
 });
 
+/** Only a path inside this app. "//evil.example" and "/\evil.example" would leave it. */
+export const safePath = (path: string | null | undefined): string => (path && /^\/[a-z][\w\-/?=&.]*$/.test(path) ? path : '/home');
+
 export async function requireActor(): Promise<Actor> {
-  return (await currentActor()) ?? redirect('/login');
+  const actor = await currentActor();
+  if (actor) return actor;
+  const path = safePath((await headers()).get('x-thamopay-path')); // set in proxy.ts
+  return redirect(path === '/home' ? '/login' : `/login?next=${encodeURIComponent(path)}`);
 }
 
 /**
@@ -49,3 +46,19 @@ export const requirePageActor = cache(async (): Promise<Actor> => {
   }
   return actor;
 });
+
+/** Limits tries per network address. Only behind a proxy that sets the header, because visitors can fake it otherwise. */
+export async function limitByAddress(action: string, max: number): Promise<void> {
+  if (process.env.TRUST_PROXY !== '1') return;
+  const address = (await headers()).get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  if (address) await rateLimit(getDeps(), `${action}:${address}`, max, 3_600_000);
+}
+
+/** A short name such as "Chrome on Android", so people can recognise their devices. */
+export async function deviceLabel(): Promise<string> {
+  const agent = (await headers()).get('user-agent') ?? '';
+  const find = (names: [RegExp, string][], fallback: string) => names.find(([pattern]) => pattern.test(agent))?.[1] ?? fallback;
+  const browser = find([[/Edg/, 'Edge'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']], 'Browser');
+  const system = find([[/Android/, 'Android'], [/iPhone|iPad/, 'iPhone or iPad'], [/Mac OS/, 'Mac'], [/Windows/, 'Windows'], [/Linux/, 'Linux']], 'unknown system');
+  return `${browser} on ${system}`;
+}

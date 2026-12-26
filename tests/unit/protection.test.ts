@@ -13,7 +13,7 @@ afterAll(() => deps.db.end());
 const settle = () => settleDue(deps);
 
 async function withGuardian(ward: Actor, guardian: Actor, taka: number) {
-  await inviteGuardian(deps, ward.user.id, { phone: guardian.user.phone, threshold: taka * TK, pin: PIN });
+  await inviteGuardian(deps, ward, { phone: guardian.user.phone, threshold: taka * TK, pin: PIN });
   await acceptGuardian(deps, guardian.user.id, ward.user.id);
 }
 
@@ -76,7 +76,7 @@ describe('Safe Send', () => {
     }
     const next = await world.established(5_000);
     const preview = await previewSend(deps, next, scammer.user.phone, 100 * TK);
-    expect(preview.reasons.map((r) => r.code)).toContain('recipient_disputed');
+    expect(preview.reasons.map((r) => r.code)).toContain('recipient_reported');
     expect((await world.send(next, scammer, 100)).state).toBe('held');
   });
 
@@ -92,7 +92,7 @@ describe('Trusted Person', () => {
     expect((await world.send(ward, shop, 400)).state).toBe('completed');
     const big = await world.send(ward, shop, 900);
     expect(big.state).toBe('awaiting_guardian');
-    await decideAsGuardian(deps, child.user.id, big.id, true, PIN);
+    await decideAsGuardian(deps, child, big.id, true, PIN);
     expect(await world.state(big.id)).toBe('completed');
   });
 
@@ -100,7 +100,7 @@ describe('Trusted Person', () => {
     const [ward, child, stranger] = [await world.established(20_000), await world.established(), await world.established()];
     await withGuardian(ward, child, 1_000);
     const big = await world.send(ward, stranger, 8_000);
-    await decideAsGuardian(deps, child.user.id, big.id, true, PIN);
+    await decideAsGuardian(deps, child, big.id, true, PIN);
     expect(await world.state(big.id)).toBe('held');
   });
 
@@ -108,13 +108,13 @@ describe('Trusted Person', () => {
     const [ward, child, other] = [await world.established(20_000), await world.established(), await world.established()];
     await withGuardian(ward, child, 1_000);
     const first = await world.send(ward, other, 2_000);
-    await decideAsGuardian(deps, child.user.id, first.id, false, PIN);
+    await decideAsGuardian(deps, child, first.id, false, PIN);
     const second = await world.send(ward, other, 2_000);
     world.advance(DAY);
     await settle();
     expect(await world.state(second.id)).toBe('expired');
     expect(await world.balance(ward)).toBe(20_000);
-    await expectCode(decideAsGuardian(deps, child.user.id, second.id, true, PIN), 'too_late');
+    await expectCode(decideAsGuardian(deps, child, second.id, true, PIN), 'too_late');
   });
 
   test('a guardian cannot approve money to themselves, and strangers cannot approve at all', async () => {
@@ -124,7 +124,7 @@ describe('Trusted Person', () => {
     expect(own.state).toBe('held');
     expect(own.hold_minutes).toBe(120);
     const other = await world.send(ward, stranger, 2_000);
-    await expectCode(decideAsGuardian(deps, stranger.user.id, other.id, true, PIN), 'not_found');
+    await expectCode(decideAsGuardian(deps, stranger, other.id, true, PIN), 'not_found');
   });
 
   test('cash-out, bills and merchant payments cannot be used to go around the limit', async () => {
@@ -140,7 +140,7 @@ describe('Trusted Person', () => {
   test('removing a trusted person takes 24 hours, so a scammer cannot rush it', async () => {
     const [ward, child, other] = [await world.established(20_000), await world.established(), await world.established()];
     await withGuardian(ward, child, 1_000);
-    await removeGuardian(deps, ward.user.id, ward.user.id);
+    await removeGuardian(deps, ward, ward.user.id);
     world.advance(23 * HOUR);
     const early = await world.send(ward, other, 2_000);
     expect(early.state).toBe('awaiting_guardian');
@@ -176,13 +176,14 @@ describe('Panic Lock', () => {
   test('locking again resets an unlock request, and a trusted person can unlock early', async () => {
     const [ward, child, stranger] = [await world.established(1_000), await world.established(), await world.established()];
     await withGuardian(ward, child, 500);
+    world.advance(DAY);
     await panicLock(deps, ward.user.id);
     await requestUnlock(deps, ward.user.id, PIN);
     await panicLock(deps, ward.user.id);
-    await expectCode(unlockAsGuardian(deps, child.user.id, ward.user.id, PIN), 'not_locked');
+    await expectCode(unlockAsGuardian(deps, child, ward.user.id, PIN), 'not_locked');
     await requestUnlock(deps, ward.user.id, PIN);
-    await expectCode(unlockAsGuardian(deps, stranger.user.id, ward.user.id, PIN), 'not_found');
-    await unlockAsGuardian(deps, child.user.id, ward.user.id, PIN);
+    await expectCode(unlockAsGuardian(deps, stranger, ward.user.id, PIN), 'not_found');
+    await unlockAsGuardian(deps, child, ward.user.id, PIN);
     expect((await world.send(ward, child, 100)).state).toBe('completed');
   });
 });
@@ -197,7 +198,7 @@ describe('Fair Dispute', () => {
     const dispute = await report(from, paid.id);
     expect(await world.balance(to)).toBe(1_000);
     expect(await world.balance(to, 'held')).toBe(400);
-    await answerDispute(deps, to.user.id, dispute.id, true, '');
+    await answerDispute(deps, to, dispute.id, { giveBack: true, pin: PIN });
     expect(await world.balance(from)).toBe(5_000);
     expect(await world.balance(to, 'held')).toBe(0);
   });
@@ -212,22 +213,24 @@ describe('Fair Dispute', () => {
   test('a contested dispute is decided by an admin only', async () => {
     const [from, to, admin] = [await world.established(5_000), await world.established(), await world.person('admin')];
     const dispute = await report(from, (await world.send(from, to, 400)).id);
-    await answerDispute(deps, to.user.id, dispute.id, false, 'He bought my phone.');
+    await answerDispute(deps, to, dispute.id, { giveBack: false, reply: 'He bought my phone.' });
     await expectCode(resolveDispute(deps, from, dispute.id, true), 'forbidden');
     await resolveDispute(deps, admin, dispute.id, false);
     expect(await world.balance(to)).toBe(400);
     await expectCode(resolveDispute(deps, admin, dispute.id, true), 'too_late');
   });
 
-  test('limits: 24 hours, once per transfer, own transfers only, two open at a time', async () => {
+  test('limits: 24 hours, once per transfer, own transfers only, two people at a time', async () => {
     const [from, to] = [await world.established(5_000), await world.established()];
     const old = await world.send(from, to, 100);
     await expectCode(report(to, old.id), 'not_found');
     world.advance(DAY + 1);
     await expectCode(report(from, old.id), 'not_disputable');
-    const [a, b, c] = [await world.send(from, to, 10), await world.send(from, to, 10), await world.send(from, to, 10)];
+    const [second, third] = [await world.established(), await world.established()];
+    const [a, again, b, c] = [await world.send(from, to, 10), await world.send(from, to, 10), await world.send(from, second, 10), await world.send(from, third, 10)];
     await report(from, a.id);
     await expectCode(report(from, a.id), 'already_disputed');
+    await report(from, again.id); // several payments to one scammer count once
     await report(from, b.id);
     await expectCode(report(from, c.id), 'dispute_limit');
   });

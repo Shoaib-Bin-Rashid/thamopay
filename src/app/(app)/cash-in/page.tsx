@@ -1,27 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { ActionForm, AmountField, PhoneField, PinField, Submit } from '../../../components/form.tsx';
-import { phonePaymentAction } from '../../../server/actions.ts';
+import { PaymentPage, type Query } from '../../../components/payment.tsx';
 import { requirePageActor } from '../../../server/context.ts';
 
 export const metadata: Metadata = { title: 'Cash-in' };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ phone?: string }> }) {
-  const { user } = await requirePageActor();
-  if (user.role !== 'agent') redirect('/home');
-  const { phone } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Query }) {
+  const actor = await requirePageActor();
+  if (actor.user.role !== 'agent') redirect('/home');
   return (
-    <>
-      <h1 className="text-3xl font-bold">Cash-in</h1>
-      <p className="text-dim">Take the cash first, then add the same amount to the wallet of the customer.</p>
-      <ActionForm action={phonePaymentAction}>
-        <input type="hidden" name="kind" value="cash_in" /><input type="hidden" name="idempotencyKey" value={randomUUID()} />
-        <PhoneField label="Customer number" defaultValue={typeof phone === 'string' ? phone : ''} />
-        <AmountField />
-        <PinField />
-        <Submit>Cash-in</Submit>
-      </ActionForm>
-    </>
+    <PaymentPage actor={actor} searchParams={searchParams} kind="cash_in" role="user" title="Cash-in" label="Customer number" button="Cash-in"
+      intro="Take the cash first, then add the same amount to the wallet of the customer."
+      warning="Ask the customer for their name and compare it. Cash-in cannot be cancelled." />
   );
 }

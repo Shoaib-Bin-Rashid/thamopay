@@ -8,6 +8,11 @@ const PATHS = {
   bill: 'M7 3h10v18l-2.5-2L12 21l-2.5-2L7 21zM10 8h4M10 12h4',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2',
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
+  bell: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',
+  box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+  save: 'M4 11a7 6 0 0113-3h3v6h-2l-2 5h-3v-2h-3v2H7l-1-4a6 6 0 01-2-4zM15 10h.01',
+  key: 'M8 11a4 4 0 100 8 4 4 0 000-8zM11 12l8-8M16 7l3 3',
+  check: 'M5 12l5 5L20 7',
   admin: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
 } as const;
 

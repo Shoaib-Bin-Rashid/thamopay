@@ -1,19 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ActionForm, PhoneField, PinField, Submit } from '../../../components/form.tsx';
-import { loginAction } from '../../../server/actions.ts';
+import { LoginForm } from '../../../components/passkey.tsx';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-export default function Login() {
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const { next } = await searchParams;
   return (
     <>
-      <h1 className="text-3xl font-bold">Sign in</h1>
-      <ActionForm action={loginAction}>
-        <PhoneField />
-        <PinField hint="MyCash never calls to ask for your PIN." />
-        <Submit>Sign in</Submit>
-      </ActionForm>
+      <h1 className="title">Sign in</h1>
+      <LoginForm next={typeof next === 'string' ? next : ''} />
       <p className="text-dim">New here? <Link href="/register" className="font-semibold text-brand">Create an account</Link></p>
     </>
   );

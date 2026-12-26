@@ -22,7 +22,7 @@ export function ActionForm({ action, children, className = 'grid gap-4' }: {
       }}
     >
       <Pending value={pending}>{children}</Pending>
-      <p role="status" className={`text-sm font-medium empty:hidden ${state.error ? 'text-bad' : 'text-brand'}`}>{state.error ?? state.ok}</p>
+      <p role="status" className={`text-sm font-medium ${state.error ? 'text-bad' : 'text-brand'}`}>{state.error ?? state.ok}</p>
     </form>
   );
 }
