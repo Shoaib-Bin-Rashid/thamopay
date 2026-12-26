@@ -1,27 +1,19 @@
-import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ActionForm, AmountField, PhoneField, PinField, Submit } from '../../../components/form.tsx';
-import { phonePaymentAction } from '../../../server/actions.ts';
+import { PaymentPage, type Query } from '../../../components/payment.tsx';
 import { requirePageActor } from '../../../server/context.ts';
 
 export const metadata: Metadata = { title: 'Pay shop' };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ phone?: string }> }) {
-  const { user } = await requirePageActor();
-  if (user.role !== 'user') redirect('/home');
-  const { phone } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Query }) {
+  const actor = await requirePageActor();
+  if (actor.user.role !== 'user') redirect('/home');
   return (
-    <>
-      <h1 className="text-3xl font-bold">Pay shop</h1>
-      <p className="text-dim">Scan the QR code of the shop with your phone camera, or type its number. No fee.</p>
-      <ActionForm action={phonePaymentAction}>
-        <input type="hidden" name="kind" value="payment" /><input type="hidden" name="idempotencyKey" value={randomUUID()} />
-        <PhoneField label="Shop number" defaultValue={typeof phone === 'string' ? phone : ''} />
-        <AmountField />
-        <PinField />
-        <Submit>Pay shop</Submit>
-      </ActionForm>
-    </>
+    <PaymentPage actor={actor} searchParams={searchParams} kind="payment" role="merchant" title="Pay shop" label="Shop number" button="Pay shop"
+      intro="Scan the QR code of the shop with your phone camera, or type its number. No fee."
+      warning="Is this the shop you are standing in? A shop payment arrives at once and cannot be cancelled.">
+      <p className="card text-sm">Buying online? <Link href="/delivery" className="font-semibold text-brand">Use Delivery Pay</Link>, so the shop gets the money only after your parcel arrives.</p>
+    </PaymentPage>
   );
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ActionForm, AmountField, Field, PinField, Submit } from '../../../components/form.tsx';
+import { RequestKey } from '../../../components/request-key.tsx';
 import { BILLERS } from '../../../core/transfers.ts';
 import { billAction } from '../../../server/actions.ts';
 import { requirePageActor } from '../../../server/context.ts';
@@ -12,9 +13,9 @@ export default async function Bill() {
   if ((await requirePageActor()).user.role !== 'user') redirect('/home');
   return (
     <>
-      <h1 className="text-3xl font-bold">Pay bill</h1>
+      <h1 className="title">Pay bill</h1>
       <ActionForm action={billAction}>
-        <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+        <RequestKey initial={randomUUID()} />
         <fieldset className="grid grid-cols-2 gap-2">
           <legend className="mb-1.5 text-sm font-medium">Bill type</legend>
           {BILLERS.map((biller, i) => (

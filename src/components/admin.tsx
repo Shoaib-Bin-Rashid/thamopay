@@ -3,9 +3,10 @@ import type { User } from '../core/db.ts';
 import { checkLedger } from '../core/ledger.ts';
 import { formatTaka } from '../core/money.ts';
 import { getAdminData } from '../core/queries.ts';
-import { phonePaymentAction, resolveDisputeAction } from '../server/actions.ts';
+import { decideDeliveryAction, phonePaymentAction, resolveDisputeAction } from '../server/actions.ts';
 import { getDeps } from '../server/context.ts';
 import { ActionForm, AmountField, PhoneField, PinField, Submit } from './form.tsx';
+import { RequestKey } from './request-key.tsx';
 import { formatTime } from './transfer.tsx';
 
 export async function Admin({ user }: { user: User }) {
@@ -23,7 +24,7 @@ export async function Admin({ user }: { user: User }) {
   ];
   return (
     <>
-      <h1 className="text-3xl font-bold">Admin</h1>
+      <h1 className="title">Admin</h1>
       <section className={`rounded-2xl p-4 ${healthy ? 'bg-brand text-on-brand' : 'bg-bad-soft text-bad'}`}>
         <h2 className="text-lg font-semibold">{healthy ? 'Ledger is balanced' : 'Ledger problem found'}</h2>
         <dl className="mt-2 grid gap-1 text-sm">{checks.map((c) => <div key={c.label} className="flex justify-between"><dt>{c.label}</dt><dd className="tabular-nums">{c.value}</dd></div>)}</dl>
@@ -50,10 +51,29 @@ export async function Admin({ user }: { user: User }) {
         ))}
       </section>
 
+      <section className="grid gap-3">
+        <h2 className="text-lg font-semibold">Delivery problems to decide</h2>
+        {data.problems.length === 0 && <p className="text-dim">No delivery problems.</p>}
+        {data.problems.map((t) => (
+          <article key={t.id} className="card grid gap-2">
+            <p><strong>{t.sender_name}</strong> bought from <strong>{t.recipient_name}</strong>, {formatTaka(t.amount_minor)}: {t.note}</p>
+            <p className="text-sm">Buyer: {t.problem}</p>
+            <p className="text-sm text-dim">Tracking: {t.tracking || 'none'}</p>
+            <ActionForm action={decideDeliveryAction} className="grid gap-2">
+              <input type="hidden" name="id" value={t.id} />
+              <div className="grid grid-cols-2 gap-3">
+                <Submit name="decision" value="pay" className="btn-soft">Pay the shop</Submit>
+                <Submit name="decision" value="refund">Refund buyer</Submit>
+              </div>
+            </ActionForm>
+          </article>
+        ))}
+      </section>
+
       <section className="card grid gap-3">
         <h2 className="text-lg font-semibold">Issue demo money to an agent</h2>
         <ActionForm action={phonePaymentAction}>
-          <input type="hidden" name="kind" value="issue" /><input type="hidden" name="idempotencyKey" value={randomUUID()} />
+          <input type="hidden" name="kind" value="issue" /><RequestKey initial={randomUUID()} />
           <PhoneField label="Agent number" /><AmountField /><PinField /><Submit>Issue</Submit>
         </ActionForm>
       </section>

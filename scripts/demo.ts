@@ -10,7 +10,7 @@ const port = process.env.PORT ?? '3000';
 rmSync(folder, { recursive: true, force: true });
 const server = await startPostgres(folder, Number(process.env.DEMO_DB_PORT ?? 54330));
 const env = {
-  ...process.env, DATABASE_URL: server.url, DEMO_MODE: '1', PORT: port,
+  ...process.env, DATABASE_URL: server.url, DEMO_MODE: '1', PORT: port, APP_ORIGIN: `http://localhost:${port}`,
   PIN_PEPPER: randomBytes(32).toString('hex'), HOLD_MINUTES: process.env.HOLD_MINUTES ?? '2',
 };
 

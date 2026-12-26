@@ -1,5 +1,5 @@
 {
-  "name": "mycash",
+  "name": "qpay",
   "version": "2.0.0",
   "private": true,
   "description": "Mobile wallet with a double-entry ledger and scam protection. Demo money only.",
@@ -22,6 +22,8 @@
     "demo": "npm run build && node scripts/demo.ts"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",

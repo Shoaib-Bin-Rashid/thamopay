@@ -1,4 +1,6 @@
 import { afterAll, describe, expect, test } from 'vitest';
+import { createDelivery, markShipped } from '../../src/core/delivery.ts';
+import { moveToBox, takeFromBox } from '../../src/core/savings.ts';
 import { checkLedger } from '../../src/core/ledger.ts';
 import { cancelSend, cashOut, payBill, settleDue } from '../../src/core/transfers.ts';
 import { answerDispute, openDispute } from '../../src/core/disputes.ts';
@@ -78,21 +80,28 @@ test('500 random operations keep the books balanced', async () => {
   let seed = 20270110;
   const random = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n; };
   const people = await Promise.all(Array.from({ length: 6 }, () => world.established(50_000)));
-  const agent = await world.person('agent');
+  const [agent, shop] = [await world.person('agent'), await world.person('merchant')];
   const sent: { id: string; from: number }[] = [];
   let done = 0;
   for (let batch = 0; batch < 50; batch += 1) {
     await Promise.all(Array.from({ length: 10 }, async () => {
-      const [action, i, j, amount] = [random(7), random(6), random(6), 1 + random(1_500)];
+      const [action, i, j, amount] = [random(10), random(6), random(6), 1 + random(1_500)];
       const pick = sent[random(Math.max(1, sent.length))];
       try {
         if (action <= 2) sent.push({ id: (await world.send(people[i]!, people[j]!, amount)).id, from: i });
         else if (action === 3) await cashOut(deps, people[i]!, { phone: agent.user.phone, amount: amount * TK, pin: PIN, idempotencyKey: key() });
         else if (action === 4) await payBill(deps, people[i]!, { biller: 'gas', reference: 'R1', amount: amount * TK, pin: PIN, idempotencyKey: key() });
-        else if (action === 5 && pick) await cancelSend(deps, people[pick.from]!.user.id, pick.id);
+        else if (action === 7) await moveToBox(deps, people[i]!, { amount: amount * TK, idempotencyKey: key() });
+        else if (action === 8) sent.push({ id: (await takeFromBox(deps, people[i]!, { amount: amount * TK, pin: PIN, idempotencyKey: key() })).id, from: i });
+        else if (action === 9) {
+          const { id } = await createDelivery(deps, people[i]!, { phone: shop.user.phone, amount: amount * TK, note: 'Order', pin: PIN, idempotencyKey: key() });
+          sent.push({ id, from: i });
+          if (amount % 2) await markShipped(deps, shop.user.id, id, 'T1');
+        } else if (action === 5 && pick) await cancelSend(deps, people[pick.from]!.user.id, pick.id);
         else if (pick) {
           const dispute = await openDispute(deps, people[pick.from]!.user.id, { transferId: pick.id, reason: 'scam', details: '' });
-          await answerDispute(deps, dispute.against, dispute.id, true, '');
+          const accused = people.find((who) => who.user.id === dispute.against)!;
+          await answerDispute(deps, accused, dispute.id, { giveBack: true, pin: PIN });
         }
         done += 1;
       } catch (error) {

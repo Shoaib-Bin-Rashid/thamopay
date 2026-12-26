@@ -29,25 +29,25 @@ describe('PIN', () => {
     await expectCode(verifyPin({ ...deps, pepper: 'attacker-guess-attacker' }, who.user.id, PIN), 'bad_pin');
   });
 
-  test.each(['11111', '12345', '98765', '1234', 'abcde'])('refuses weak PIN %s', (pin) => expect(isWeakPin(pin)).toBe(true));
+  test.each(['11111', '00001', '12121', '12345', '98765', '1234', 'abcde'])('refuses weak PIN %s', (pin) => expect(isWeakPin(pin)).toBe(true));
 });
 
 describe('sessions and devices', () => {
-  test('the first device is trusted, a later one only after 24 hours', async () => {
+  test('the first device is trusted, a later one only after 72 hours', async () => {
     const [phone, first, second] = [newPhone(), key(), key()];
     await register(deps, { phone, name: 'Nadia Islam', pin: PIN }, first);
     expect((await getActor(deps, await login(deps, phone, PIN, first)))?.deviceTrusted).toBe(true);
     expect((await getActor(deps, await login(deps, phone, PIN, second)))?.deviceTrusted).toBe(false);
-    world.advance(DAY);
+    world.advance(3 * DAY);
     const later = await login(deps, phone, PIN, second);
     expect((await getActor(deps, later))?.deviceTrusted).toBe(true);
   });
 
   test('sessions expire, and a PIN change signs out other devices', async () => {
     const [phone, device] = [newPhone(), key()];
-    const user = await register(deps, { phone, name: 'Nadia Islam', pin: PIN }, device);
+    await register(deps, { phone, name: 'Nadia Islam', pin: PIN }, device);
     const [mine, other] = [await login(deps, phone, PIN, device), await login(deps, phone, PIN, key())];
-    await changePin(deps, user.id, PIN, '73915', mine);
+    await changePin(deps, (await getActor(deps, mine))!, PIN, '73915');
     expect(await getActor(deps, other)).toBeNull();
     expect(await getActor(deps, mine)).not.toBeNull();
     world.advance(DAY);

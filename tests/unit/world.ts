@@ -24,7 +24,7 @@ export function createWorld(policy: Partial<Policy> = {}) {
   let agent: Actor | undefined;
 
   const person = async (role: User['role'] = 'user', name = 'Test Person'): Promise<Actor> => ({
-    user: await register(deps, { phone: newPhone(), name, pin: PIN, role }, key()), deviceTrusted: true,
+    user: await register(deps, { phone: newPhone(), name, pin: PIN, role }, key()), deviceId: key(), deviceTrusted: true,
   });
 
   return {
@@ -50,7 +50,7 @@ export function createWorld(policy: Partial<Policy> = {}) {
     },
     send: (from: Actor, to: Actor, taka: number, idempotencyKey = key()): Promise<Transfer> =>
       sendMoney(deps, from, { phone: to.user.phone, amount: taka * TK, pin: PIN, idempotencyKey }),
-    async balance(who: Actor, kind: 'wallet' | 'held' = 'wallet'): Promise<number> {
+    async balance(who: Actor, kind: 'wallet' | 'held' | 'box' = 'wallet'): Promise<number> {
       const { rows } = await deps.db.query<{ balance_minor: number }>(
         'SELECT balance_minor FROM accounts WHERE user_id = $1 AND kind = $2', [who.user.id, kind]);
       return rows[0]!.balance_minor / TK;

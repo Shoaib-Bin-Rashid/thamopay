@@ -1,7 +1,7 @@
 import { type Deps, type Tx } from './db.ts';
 
 export type AccountRef =
-  | { user: string; kind: 'wallet' | 'held' }
+  | { user: string; kind: 'wallet' | 'held' | 'box' }
   | { code: 'issuance' | 'fees' | 'gas' | 'electricity' | 'water' | 'internet' };
 
 export type Move = { from: AccountRef; to: AccountRef; amount: number };
@@ -42,7 +42,7 @@ export async function checkLedger(deps: Deps): Promise<LedgerHealth> {
       ) AS "driftedAccounts",
       (SELECT count(*) FROM (SELECT 1 FROM postings GROUP BY entry_id HAVING sum(amount_minor) <> 0) bad) AS "unbalancedEntries",
       (SELECT (SELECT coalesce(sum(balance_minor), 0) FROM accounts WHERE kind = 'held')
-            - (SELECT coalesce(sum(amount_minor), 0) FROM transfers WHERE state IN ('held', 'awaiting_guardian'))
+            - (SELECT coalesce(sum(amount_minor), 0) FROM transfers WHERE state IN ('held', 'awaiting_guardian', 'escrow', 'shipped', 'problem'))
             - (SELECT coalesce(sum(frozen_minor), 0) FROM disputes WHERE state IN ('open', 'contested')))::bigint AS "heldMismatch"
   `);
   return rows[0]!;

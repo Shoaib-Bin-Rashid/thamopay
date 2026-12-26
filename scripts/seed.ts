@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { register, type Actor } from '../src/core/auth.ts';
+import { getActor, login, register, type Actor } from '../src/core/auth.ts';
 import { createDeps, type User } from '../src/core/db.ts';
+import { createDelivery, markShipped } from '../src/core/delivery.ts';
 import { openDispute } from '../src/core/disputes.ts';
 import { acceptGuardian, inviteGuardian } from '../src/core/guardians.ts';
 import { checkLedger } from '../src/core/ledger.ts';
+import { moveToBox } from '../src/core/savings.ts';
 import { cashIn, cashOut, issueToAgent, payBill, payMerchant, sendMoney, settleDue } from '../src/core/transfers.ts';
 import { DEMO, DEMO_DEVICE, DEMO_PIN } from '../src/server/demo.ts';
 
@@ -18,8 +20,10 @@ if ((await deps.db.query('SELECT 1 FROM users LIMIT 1')).rowCount) throw new Err
 const real = Date.now();
 const at = (daysAgo: number, hours = 0) => { deps.now = () => new Date(real - daysAgo * 86_400_000 + hours * 3_600_000); };
 const common = () => ({ pin: DEMO_PIN, idempotencyKey: randomUUID() });
-const person = async (phone: string, name: string, role: User['role'] = 'user'): Promise<Actor> =>
-  ({ user: await register(deps, { phone, name, role, pin: DEMO_PIN }, DEMO_DEVICE), deviceTrusted: true });
+const person = async (phone: string, name: string, role: User['role'] = 'user'): Promise<Actor> => {
+  await register(deps, { phone, name, role, pin: DEMO_PIN }, DEMO_DEVICE, 'Demo device');
+  return (await getActor(deps, await login(deps, phone, DEMO_PIN, DEMO_DEVICE, 'Demo device')))!;
+};
 const send = (from: Actor, to: Actor, taka: number, note = '') =>
   sendMoney(deps, from, { phone: to.user.phone, amount: taka * 100, note, ...common() });
 
@@ -37,7 +41,7 @@ for (let i = 0; i < 6; i += 1) await issueToAgent(deps, admin, { phone: DEMO.age
 for (const [who, taka] of [[nadia, 32_000], [rahima, 45_000], [tanvir, 9_000], [victims[0]!, 3_000], [victims[1]!, 3_000]] as const) {
   await cashIn(deps, agent, { phone: who.user.phone, amount: taka * 100, ...common() });
 }
-await inviteGuardian(deps, rahima.user.id, { phone: DEMO.user, threshold: 200_000, pin: DEMO_PIN });
+await inviteGuardian(deps, rahima, { phone: DEMO.user, threshold: 200_000, pin: DEMO_PIN });
 await acceptGuardian(deps, nadia.user.id, rahima.user.id);
 
 at(9);
@@ -48,6 +52,7 @@ await send(nadia, tanvir, 1_200, 'Trip share');
 await payMerchant(deps, nadia, { phone: DEMO.merchant, amount: 86_550, note: 'Groceries', ...common() });
 at(4);
 await send(tanvir, nadia, 300, 'Books');
+await moveToBox(deps, nadia, { amount: 500_000, idempotencyKey: randomUUID() });
 await cashOut(deps, nadia, { phone: DEMO.agent, amount: 200_000, ...common() });
 await payMerchant(deps, rahima, { phone: DEMO.merchant, amount: 64_000, note: 'Medicine', ...common() });
 
@@ -61,6 +66,8 @@ for (const victim of victims) {
 at(0, -1);
 await send(rahima, scammer, 5_000, 'Prize fee');
 await send(tanvir, nadia, 600, 'Rent share');
+const order = await createDelivery(deps, nadia, { phone: DEMO.merchant, amount: 185_000, note: 'Gift basket', ...common() });
+await markShipped(deps, shop.user.id, order.id, 'Demo Courier 40721');
 
 await settleDue(deps);
 const health = await checkLedger(deps);
