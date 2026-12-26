@@ -23,7 +23,7 @@ export async function startPostgres(dataDir: string, port: number): Promise<{ ur
   const data = resolve(dataDir);
   if (!existsSync(join(data, 'PG_VERSION'))) {
     mkdirSync(data, { recursive: true });
-    execFileSync(join(bin, 'initdb'), ['-D', data, '-U', 'qpay', '--auth=trust', '-E', 'UTF8', '--locale=C'], { stdio: 'pipe' });
+    execFileSync(join(bin, 'initdb'), ['-D', data, '-U', 'thamopay', '--auth=trust', '-E', 'UTF8', '--locale=C'], { stdio: 'pipe' });
   }
   const child = spawn(join(bin, 'postgres'), [
     '-D', data, '-p', String(port), '-c', 'listen_addresses=127.0.0.1', '-c', 'unix_socket_directories=', '-c', 'shared_buffers=32MB',
@@ -43,7 +43,7 @@ export async function startPostgres(dataDir: string, port: number): Promise<{ ur
     }
   }
   return {
-    url: `postgres://qpay@127.0.0.1:${port}/postgres`,
+    url: `postgres://thamopay@127.0.0.1:${port}/postgres`,
     process: child,
     stop: async () => { child.kill('SIGINT'); await exited; },
   };

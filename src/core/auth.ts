@@ -79,7 +79,7 @@ export async function verifyPin(deps: Deps, userId: string, pin: string, scope: 
 
 export type NewUser = { phone: string; name: string; pin: string; role?: User['role'] };
 
-const RESERVED = /qpay|bkash|nagad|rocket|upay|bank|support|help|security|official|admin|customer care/i;
+const RESERVED = /thamo|bkash|nagad|rocket|upay|bank|support|help|security|official|admin|customer care/i;
 
 export function isBadName(name: string): boolean {
   return !/^[\p{L}\p{M}][\p{L}\p{M}\p{N} .'&-]{1,59}$/u.test(name) || RESERVED.test(name);

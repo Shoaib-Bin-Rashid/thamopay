@@ -7,7 +7,7 @@ const MESSAGES = {
   phone_taken: 'This phone number already has an account.',
   not_found: 'We could not find that.',
   forbidden: 'You cannot do that.',
-  no_recipient: 'No Qpay account uses that number.',
+  no_recipient: 'No ThamoPay account uses that number.',
   wrong_role: 'That number cannot be used for this kind of transaction.',
   self_transfer: 'You cannot send money to yourself.',
   insufficient_funds: 'You do not have enough balance.',

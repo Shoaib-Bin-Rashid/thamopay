@@ -50,7 +50,7 @@ The ideas are not new in the world. The contribution here is combining them for 
 - **Why:** Scams depend on hurry. A pause lets the feeling pass or a relative call back.
 - **How:** Eight plain rules add points: new device, new recipient, far more than ever sent to them, unusually large amount, most of the balance, recipient account under a week old, many first-time senders, and several reports. 50 points means 30 minutes, 90 means 120. Amounts to all unknown people are added up over 24 hours, and a person counts as known only a day after the first payment. Totals under Tk 500 stay instant unless the device is new or several people reported the account.
 - **Where:** [`src/core/risk.ts`](../src/core/risk.ts), [`src/core/transfers.ts`](../src/core/transfers.ts)
-- **What is different:** An in-app way to undo a transfer to a registered number was not found for bKash or Nagad. Qpay also shows the reason for each hold.
+- **What is different:** An in-app way to undo a transfer to a registered number was not found for bKash or Nagad. ThamoPay also shows the reason for each hold.
 - **How it can fail:** A victim who still believes the story will simply wait. A buyer could show a held transfer to a seller and then cancel, so the recipient's screen says clearly that the money is not theirs yet.
 
 ## 4. Trusted Person

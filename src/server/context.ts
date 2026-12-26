@@ -11,8 +11,8 @@ import { getDeps } from './deps.ts';
 export { getDeps, getSite } from './deps.ts';
 
 export const isDemo = () => process.env.DEMO_MODE === '1';
-export const SESSION_COOKIE = 'qpay_session';
-export const DEVICE_COOKIE = 'qpay_device';
+export const SESSION_COOKIE = 'thamopay_session';
+export const DEVICE_COOKIE = 'thamopay_device';
 
 export const cookieOptions = {
   httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/',
@@ -29,7 +29,7 @@ export const safePath = (path: string | null | undefined): string => (path && /^
 export async function requireActor(): Promise<Actor> {
   const actor = await currentActor();
   if (actor) return actor;
-  const path = safePath((await headers()).get('x-qpay-path')); // set in proxy.ts
+  const path = safePath((await headers()).get('x-thamopay-path')); // set in proxy.ts
   return redirect(path === '/home' ? '/login' : `/login?next=${encodeURIComponent(path)}`);
 }
 

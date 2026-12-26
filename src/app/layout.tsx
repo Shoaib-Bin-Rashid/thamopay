@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Qpay', template: '%s | Qpay' },
+  title: { default: 'ThamoPay', template: '%s | ThamoPay' },
   description: 'A mobile wallet demo that gives you time to stop a scam. Demo money only.',
   icons: { icon: '/icon.svg' },
 };

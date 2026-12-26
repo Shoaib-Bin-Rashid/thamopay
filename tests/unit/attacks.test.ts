@@ -230,7 +230,7 @@ describe('abuse against honest people', () => {
   });
 
   test('C4 names cannot pretend to be a payment service', async () => {
-    for (const name of ['bKash Support', 'Qpay Help', 'Nagad', 'A\u0000b', '<b>x</b>']) {
+    for (const name of ['bKash Support', 'ThamoPay Help', 'Nagad', 'A\u0000b', '<b>x</b>']) {
       await expectCode(register(deps, { phone: newPhone(), name, pin: PIN }, key()), 'bad_name');
     }
   });

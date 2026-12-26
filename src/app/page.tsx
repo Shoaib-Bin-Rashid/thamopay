@@ -30,7 +30,7 @@ export default async function Landing() {
       <section className="grid content-start gap-6">
         <Logo />
         <h1 className="text-5xl font-bold tracking-tight md:text-6xl">Stop the scam before the money is gone.</h1>
-        <p className="text-lg text-dim">Money sent to a scammer usually leaves at once and is hard to get back. Qpay slows down risky transfers and keeps normal ones instant.</p>
+        <p className="text-lg text-dim">Money sent to a scammer usually leaves at once and is hard to get back. ThamoPay slows down risky transfers and keeps normal ones instant.</p>
         <div className="flex flex-wrap gap-3">
           <Link href="/register" className="btn-main">Create an account</Link>
           <Link href="/login" className="btn-soft">Sign in</Link>

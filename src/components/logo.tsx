@@ -5,6 +5,6 @@ export const Logo = () => (
       <rect width="32" height="32" rx="9" fill="var(--brand)" />
       <path d="M10 17V11M14 16V8M18 16V8M22 17V11M10 16c0 5 2 8 6 8s6-3 6-8" fill="none" stroke="var(--on-brand)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    Qpay
+    ThamoPay
   </span>
 );

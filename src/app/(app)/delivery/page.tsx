@@ -4,7 +4,7 @@ import { PaymentPage, type Query } from '../../../components/payment.tsx';
 import { requirePageActor } from '../../../server/context.ts';
 
 export const metadata: Metadata = { title: 'Delivery Pay' };
-const STEPS = ['You pay now. Qpay keeps the money.', 'The shop has 3 days to ship, or you get it back.', 'You check the parcel, then the shop is paid.', 'Something wrong? Stop the payment and an admin decides.'];
+const STEPS = ['You pay now. ThamoPay keeps the money.', 'The shop has 3 days to ship, or you get it back.', 'You check the parcel, then the shop is paid.', 'Something wrong? Stop the payment and an admin decides.'];
 
 export default async function Page({ searchParams }: { searchParams: Query }) {
   const actor = await requirePageActor();
