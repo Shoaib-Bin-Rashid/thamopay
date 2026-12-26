@@ -1,6 +1,6 @@
-# ThamoPay
+# Qpay
 
-"Thamo" means "stop". A mobile wallet that gives people time to stop a scam. Risky transfers wait and can be cancelled. Normal ones stay instant.
+A mobile wallet that gives people time to stop a scam. Risky transfers wait and can be cancelled. Normal ones stay instant.
 
 Built with Next.js, TypeScript and PostgreSQL, on a double-entry ledger that the database itself protects.
 
@@ -21,7 +21,7 @@ Built with Next.js, TypeScript and PostgreSQL, on a double-entry ledger that the
 - A 2022 survey of 7,279 mobile wallet users in Bangladesh found that [about one in ten had been a victim of fraud](https://www.thedailystar.net/node/2994376).
 - In 2025, fraud over wallets, cheques and cards in Bangladesh caused [losses of Tk 92.60 crore, and only 10.7% was recovered](https://observerbd.com/news/590829).
 
-Money that has left is hard to get back, so ThamoPay acts before it leaves.
+Money that has left is hard to get back, so Qpay acts before it leaves.
 
 ## What it does
 

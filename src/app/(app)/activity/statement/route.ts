@@ -13,6 +13,6 @@ export async function GET(): Promise<Response> {
     return [t.created_at.toISOString(), title, other, t.note, t.state, t.id].map(cell).join(',') + `,${taka.toFixed(2)}`;
   });
   return new Response(['Date,Type,Other side,Note,State,Transaction ID,Amount in taka', ...rows].join('\r\n'), {
-    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="thamopay-statement.csv"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="qpay-statement.csv"', 'Cache-Control': 'no-store' },
   });
 }

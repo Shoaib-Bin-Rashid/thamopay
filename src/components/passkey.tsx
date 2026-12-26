@@ -22,7 +22,7 @@ export function LoginForm({ next }: { next: string }) {
     <ActionForm action={signIn}>
       <input type="hidden" name="next" value={next} />
       <PhoneField />
-      <PinField hint="ThamoPay never calls to ask for your PIN." />
+      <PinField hint="Qpay never calls to ask for your PIN." />
       <Submit>Sign in</Submit>
     </ActionForm>
   );

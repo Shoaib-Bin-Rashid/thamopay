@@ -43,7 +43,7 @@ export const hasPasskey = async (deps: Deps, userId: string): Promise<boolean> =
 
 export async function startAddPasskey(deps: Deps, user: User, site: Site): Promise<PublicKeyCredentialCreationOptionsJSON> {
   const options = await generateRegistrationOptions({
-    rpName: 'ThamoPay', rpID: site.host, userName: user.phone, userDisplayName: user.name, userID: new TextEncoder().encode(user.id),
+    rpName: 'Qpay', rpID: site.host, userName: user.phone, userDisplayName: user.name, userID: new TextEncoder().encode(user.id),
     excludeCredentials: (await listPasskeys(deps, user.id)).map(({ id }) => ({ id })),
     authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
   });

@@ -11,7 +11,7 @@ export function proxy(request: NextRequest): NextResponse {
   ].join('; ');
   const headers = new Headers(request.headers);
   headers.set('Content-Security-Policy', policy); // Next.js reads the nonce from here
-  headers.set('x-thamopay-path', request.nextUrl.pathname + request.nextUrl.search);
+  headers.set('x-qpay-path', request.nextUrl.pathname + request.nextUrl.search);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy);
   return response;

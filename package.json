@@ -1,5 +1,5 @@
 {
-  "name": "thamopay",
+  "name": "qpay",
   "version": "2.0.0",
   "private": true,
   "description": "Mobile wallet with a double-entry ledger and scam protection. Demo money only.",
