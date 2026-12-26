@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+}
+
+:root {
+  color-scheme: light dark;
+  --page: #f4f5f2; --card: #ffffff; --soft: #eceeea; --line: #dfe2dc;
+  --ink: #14201b; --dim: #5a6761; --brand: #0a6b52; --on-brand: #ffffff;
+  --warn: #8a5300; --warn-soft: #fdf0d9; --bad: #b3261e; --bad-soft: #fbe9e7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0c110f; --card: #161d1a; --soft: #212a26; --line: #2b3631;
+    --ink: #edf2ef; --dim: #9daca5; --brand: #4fd1a5; --on-brand: #06231a;
+    --warn: #f3c274; --warn-soft: #33270f; --bad: #ff9c93; --bad-soft: #3a1815;
+  }
+}
+
+@layer base {
+  body { background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  h1, h2 { text-wrap: balance; }
+  button, a, summary { touch-action: manipulation; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+}
+
+@utility card { @apply rounded-2xl bg-card border border-line p-4; }
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:opacity-60; }
+@utility btn-main { @apply btn bg-brand text-on-brand; }
+@utility btn-soft { @apply btn bg-soft text-ink; }
+@utility btn-bad { @apply btn bg-bad-soft text-bad; }
+@utility input { @apply min-h-12 w-full rounded-xl border border-line bg-page px-4 text-base; }
